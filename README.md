@@ -5,6 +5,8 @@ a kernel for UEFI-compatible machines (leverages limine)
 
 * GNU Make
 
+* nasm
+
 * xorriso (iso creation)
 
 * preferably gcc

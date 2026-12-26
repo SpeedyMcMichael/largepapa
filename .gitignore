@@ -1,0 +1,6 @@
+/bin/
+/obj/
+/iso_root/
+/limine-binary/
+*.iso
+*.swp

@@ -1,13 +1,18 @@
+extern isr_handler
+global isr_stub_table
+
+section .text
+
 %macro ISR_NOERR 1
 isr_stub_%1:
-	push qword 0		; dummy vector
+	push qword 0		; dummy error code
 	push qword %1		; vector number
 	jmp isr_common
 %endmacro
 
 %macro ISR_ERR 1
 isr_stub_%1:
-	push qword %1		; no push preceding due to errno already pushed to CPU
+	push qword %1		; CPU already pushed the error code
 	jmp isr_common
 %endmacro
 
@@ -62,6 +67,7 @@ isr_common:
 	push r14
 	push r15
 
+	cld			; sysv abi wants DF clear
 	mov rdi, rsp 		; pass ptr to saved-reg struct as arg
 	call isr_handler
 
@@ -83,3 +89,14 @@ isr_common:
 
 	add rsp, 16		; pop vector + errno pushed by stub
 	iretq
+
+section .rodata
+align 8
+isr_stub_table:
+%assign i 0
+%rep 32
+	dq isr_stub_%+i
+%assign i i+1
+%endrep
+
+section .note.GNU-stack noalloc noexec nowrite progbits

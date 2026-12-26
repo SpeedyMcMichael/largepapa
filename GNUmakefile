@@ -83,10 +83,12 @@ override CPPFLAGS := \
     -MP
 
 # Internal nasm flags that should not be changed by the user.
+# (reloc warnings are for PIC code; we link at a fixed address.)
 override NASMFLAGS := \
     -f elf64 \
     $(patsubst -g,-g -F dwarf,$(NASMFLAGS)) \
-    -Wall
+    -Wall \
+    -w-reloc
 
 # Internal linker flags that should not be changed by the user.
 override LDFLAGS += \

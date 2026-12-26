@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # `set` err handling for if make, curl, xorriso fail
 set -euo pipefail
 # Download the latest Limine binary release.

@@ -1,6 +1,8 @@
 #include "isr.h"
+#include "io.h"
+#include "panic.h"
 
-static const char *exception_mnemonics [32] = {
+static const char *exception_mnemonics[32] = {
 	"#DE: math oopsie (div-by-zero)",
 	"#DB: test fault",
 	"#NMI: oh dear god you're fucked probably",
@@ -28,4 +30,17 @@ static const char *exception_mnemonics [32] = {
 	"#VC: uh oh someone tried violating the spirit of confidential computing",
 	"#SX: how the fuck did you get this? shit firmware maybe?",
 	""
+};
+
+void isr_handler(struct cpu_state *r) {
+	// breakpoints are the one thing you can just walk off
+	if (r->int_no == 3) {
+		serial_puts("[largepapa] ");
+		serial_puts(exception_mnemonics[3]);
+		serial_puts("\n");
+		return;
+	}
+
+	const char *msg = r->int_no < 32 ? exception_mnemonics[r->int_no] : "";
+	panic_regs(*msg ? msg : "reserved exception (how)", r);
 }

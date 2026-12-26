@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#define DF_IST 1	// ist slot for the double fault stack (1-7, 0 = dont switch stacks)
+
 struct gdt_entry {
 	uint16_t	limit_low; 	// lower limit i think
 	uint16_t	base_low;	// low base val

@@ -8,7 +8,7 @@ gdt_reload:
 	lgdt [rdi]			; load gdtr w/ new base + limit
 
 	; reload data segment regs w/ KDS (kernel data selector) (0x10 = slot 2)
-	mov ax 0x10
+	mov ax, 0x10
 	mov ds, ax
 	mov es, ax
 	mov fs, ax
@@ -23,3 +23,5 @@ gdt_reload:
 
 .reload_cs:
 	ret				; anti-climatic as shit but just returns back to our C
+
+section .note.GNU-stack noalloc noexec nowrite progbits
