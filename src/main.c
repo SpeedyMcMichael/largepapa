@@ -2,6 +2,8 @@
 #include <stddef.h>
 #include <limine.h>
 #include "io.h"
+#include "flanterm/flanterm.h"
+#include "flanterm/flanterm_backends/fb.h"
 #include "panic.h"
 #include "arch/amd64/gdt.h"
 #include "arch/amd64/idt.h"
@@ -70,16 +72,23 @@ void kmain(void) {
     // Fetch the first framebuffer.
     struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[0];
 
-    // Print a nice pattern to screen as an example.
-    // Note: we assume the framebuffer model is RGB with 32-bit pixels.
-    volatile uint32_t *fb_ptr = framebuffer->address;
-    for (size_t y = 0; y < framebuffer->height; y++) {
-        for (size_t x = 0; x < framebuffer->width; x++) {
-            uint32_t nX = x * 255 / framebuffer->width;
-            uint32_t nY = y * 255 / framebuffer->height;
-            fb_ptr[y * (framebuffer->pitch / 4) + x] = (nY << 8) | nX;
-        }
+    struct flanterm_context *term = flanterm_fb_init(
+        NULL, NULL,                 // no allocator yet, use flanterm's static pool
+        framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch,
+        framebuffer->red_mask_size, framebuffer->red_mask_shift,
+        framebuffer->green_mask_size, framebuffer->green_mask_shift,
+        framebuffer->blue_mask_size, framebuffer->blue_mask_shift,
+        NULL,                       // canvas (needs a real allocator)
+        NULL, NULL, NULL, NULL, NULL, NULL, // default colours
+        NULL, 0, 0, 1,              // built-in 8x16 font
+        0, 0, 0,                    // auto scale, no margin
+        FLANTERM_FB_ROTATE_0, true);
+    if (term == NULL) {
+        panic("flanterm wouldn't start");
     }
+
+    static const char msg[] = "\x1b[1;36mthar she blows\x1b[0m\r\n";
+    flanterm_write(term, msg, sizeof(msg) - 1);
 
     // We're done, just hang...
     hcf();
