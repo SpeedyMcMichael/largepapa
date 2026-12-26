@@ -1,6 +1,7 @@
 #ifndef IO_H
 #define IO_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* ---- Port I/O ---- */
@@ -54,6 +55,9 @@ static inline void io_wait(void) {
 #define UART_LSR_RX_READY   0x01
 #define UART_LSR_TX_EMPTY   0x20
 
+/* Set by init_serial() (defined in main.c). Output is dropped while false. */
+extern bool serial_ok;
+
 /* Returns 0 on success, -1 if the loopback self-test fails (no UART). */
 static inline int init_serial(void) {
     outb(COM1 + UART_IER, 0x00);    /* disable interrupts */
@@ -65,10 +69,14 @@ static inline int init_serial(void) {
     outb(COM1 + UART_MCR, 0x1E);    /* loopback mode for the self-test */
 
     outb(COM1 + UART_DATA, 0xAE);
+    /* A real UART takes ~260us to loop the byte back at 38400 baud. */
+    for (uint32_t i = 0; i < 100000 && !(inb(COM1 + UART_LSR) & UART_LSR_RX_READY); i++)
+        ;
     if (inb(COM1 + UART_DATA) != 0xAE)
         return -1;
 
     outb(COM1 + UART_MCR, 0x0F);    /* normal operation */
+    serial_ok = true;
     return 0;
 }
 
@@ -81,6 +89,8 @@ static inline int serial_received(void) {
 }
 
 static inline void write_serial(char a) {
+    if (!serial_ok)
+        return;
     /* Bounded spin so a dead UART can't hang the kernel (or a panic). */
     for (uint32_t i = 0; i < 1000000 && !is_transmit_empty(); i++)
         ;

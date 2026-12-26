@@ -33,6 +33,9 @@ static volatile uint64_t limine_requests_start_marker[] = LIMINE_REQUESTS_START_
 __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t limine_requests_end_marker[] = LIMINE_REQUESTS_END_MARKER;
 
+// Whether COM1 exists and passed its self-test, see io.h.
+bool serial_ok;
+
 // Halt and catch fire function.
 static void hcf(void) {
     for (;;) {
@@ -44,9 +47,8 @@ static void hcf(void) {
 // If renaming kmain() to something else, make sure to change the
 // linker script accordingly.
 void kmain(void) {
-    if (init_serial() != 0) {
-        hcf();
-    }
+    // No UART is fine (most laptops), we just don't get serial logs.
+    init_serial();
     serial_puts("[largepapa] UART COM1 init'd successfully :3\n");
 
     // Do these early so anything that blows up past here gets a register dump.
