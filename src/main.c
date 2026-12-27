@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <limine.h>
 #include "io.h"
-#include "flanterm/flanterm.h"
+#include "term.h"
 #include "flanterm/flanterm_backends/fb.h"
 #include "panic.h"
 #include "arch/amd64/gdt.h"
@@ -38,6 +38,9 @@ static volatile uint64_t limine_requests_end_marker[] = LIMINE_REQUESTS_END_MARK
 // Whether COM1 exists and passed its self-test, see io.h.
 bool serial_ok;
 
+// The framebuffer console, see term.h.
+struct flanterm_context *term;
+
 // Halt and catch fire function.
 static void hcf(void) {
     for (;;) {
@@ -72,7 +75,7 @@ void kmain(void) {
     // Fetch the first framebuffer.
     struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[0];
 
-    struct flanterm_context *term = flanterm_fb_init(
+    term = flanterm_fb_init(
         NULL, NULL,                 // no allocator yet, use flanterm's static pool
         framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch,
         framebuffer->red_mask_size, framebuffer->red_mask_shift,
