@@ -23,6 +23,9 @@ SECTIONS
     /* that is the beginning of the region. */
     . = 0xffffffff80000000;
 
+    /* The __symbols are for vmm.c, so it can map each part with the right permissions. */
+    __requests_start = .;
+
     /* Define a section to contain the Limine requests and assign it to its own PHDR */
     .limine_requests : {
         KEEP(*(.limine_requests_start))
@@ -33,6 +36,7 @@ SECTIONS
     /* Move to the next memory page for .text */
     . = ALIGN(CONSTANT(MAXPAGESIZE));
 
+    __text_start = .;
     .text : {
         *(.text .text.*)
     } :text
@@ -40,6 +44,7 @@ SECTIONS
     /* Move to the next memory page for .rodata */
     . = ALIGN(CONSTANT(MAXPAGESIZE));
 
+    __rodata_start = .;
     .rodata : {
         *(.rodata .rodata.*)
     } :rodata
@@ -53,6 +58,7 @@ SECTIONS
     /* Move to the next memory page for .data */
     . = ALIGN(CONSTANT(MAXPAGESIZE));
 
+    __data_start = .;
     .data : {
         *(.data .data.*)
     } :data
@@ -65,6 +71,7 @@ SECTIONS
         *(.bss .bss.*)
         *(COMMON)
     } :data
+    __kernel_end = .;
 
     /* Discard .note.* and .eh_frame* since they may cause issues on some hosts. */
     /DISCARD/ : {

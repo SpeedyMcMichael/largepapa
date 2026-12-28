@@ -5,6 +5,9 @@
 #include "term.h"
 #include "flanterm/flanterm_backends/fb.h"
 #include "panic.h"
+#include "pmm.h"
+#include "vmm.h"
+#include "kmsg.h"
 #include "arch/amd64/gdt.h"
 #include "arch/amd64/idt.h"
 
@@ -54,12 +57,14 @@ static void hcf(void) {
 void kmain(void) {
     // No UART is fine (most laptops), we just don't get serial logs.
     init_serial();
-    serial_puts("[largepapa] UART COM1 init'd successfully :3\n");
+    if (serial_ok) {
+        kmsg("UART COM1 init'd successfully :3");
+    }
 
     // Do these early so anything that blows up past here gets a register dump.
     gdt_init();
     idt_init();
-    serial_puts("[largepapa] GDT + IDT loaded\n");
+    kmsg("GDT + IDT loaded");
 
     // Ensure the bootloader actually understands our base revision (see spec).
     if (!LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision)) {
@@ -89,6 +94,13 @@ void kmain(void) {
     if (term == NULL) {
         panic("flanterm wouldn't start");
     }
+
+    // Catch the screen up on what got logged before it existed.
+    kmsg_replay();
+
+    // After the console, so if these panic you can actually read it.
+    pmm_init();
+    vmm_init();
 
     static const char msg[] = "\x1b[1;36mthar she blows\x1b[0m\r\n";
     flanterm_write(term, msg, sizeof(msg) - 1);
