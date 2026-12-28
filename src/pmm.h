@@ -9,7 +9,7 @@
 // Limine maps physical memory at this offset (the HHDM), set by pmm_init()
 extern uint64_t hhdm_offset;
 
-// only good for RAM. MMIO (APIC etc) isnt in the HHDM, that needs its own mapping
+// only good for RAM. MMIO (APIC etc) isnt mapped until you vmm_map_phys() it
 static inline void *phys_to_virt(uint64_t phys) {
 	return (void *)(phys + hhdm_offset);
 }

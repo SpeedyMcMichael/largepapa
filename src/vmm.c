@@ -6,6 +6,7 @@
 #include "pmm.h"
 #include "kmsg.h"
 #include "panic.h"
+#include "arch/amd64/cpu.h"
 
 #define PTE_PRESENT	(1ULL << 0)
 #define PTE_WRITE	(1ULL << 1)
@@ -41,16 +42,6 @@ static volatile struct limine_executable_address_request kaddr_request = {
 extern char __requests_start[], __text_start[], __rodata_start[], __data_start[], __kernel_end[];
 
 uint64_t kernel_space;
-
-static uint64_t rdmsr(uint32_t msr) {
-	uint32_t lo, hi;
-	__asm__ volatile ("rdmsr" : "=a"(lo), "=d"(hi) : "c"(msr));
-	return ((uint64_t)hi << 32) | lo;
-}
-
-static void wrmsr(uint32_t msr, uint64_t val) {
-	__asm__ volatile ("wrmsr" : : "a"((uint32_t)val), "d"((uint32_t)(val >> 32)), "c"(msr));
-}
 
 static uint64_t read_cr3(void) {
 	uint64_t cr3;
@@ -211,6 +202,12 @@ static void map_kernel(const char *start, const char *end, unsigned flags) {
 		if (!vmm_map(kernel_space, virt, virt + slide, flags))
 			panic("vmm: no memory for page tables");
 	}
+}
+
+void *vmm_map_phys(uint64_t phys, uint64_t length, unsigned flags) {
+	if (length)
+		map_direct(phys, length, flags);
+	return phys_to_virt(phys);
 }
 
 void vmm_init(void) {

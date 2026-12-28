@@ -8,8 +8,11 @@
 #include "pmm.h"
 #include "vmm.h"
 #include "kmsg.h"
+#include "kbd.h"
 #include "arch/amd64/gdt.h"
 #include "arch/amd64/idt.h"
+#include "arch/amd64/apic.h"
+#include "arch/amd64/cpu.h"
 
 // Set the base revision to 6, this is recommended as this is the latest
 // base revision described by the Limine boot protocol specification.
@@ -44,10 +47,19 @@ bool serial_ok;
 // The framebuffer console, see term.h.
 struct flanterm_context *term;
 
-// Halt and catch fire function.
-static void hcf(void) {
+// Type at the kernel. It just echoes, this is where a shell goes one day.
+static void echo_forever(void) {
     for (;;) {
-        asm ("hlt");
+        char c = kbd_getc();
+        uint64_t flags = irq_save(); // kmsg from an interrupt uses the terminal too
+        if (c == '\n') {
+            flanterm_write(term, "\r\n", 2);
+        } else if (c == '\b') {
+            flanterm_write(term, "\b \b", 3);
+        } else if (c >= ' ' || c == '\t') {
+            flanterm_write(term, &c, 1);
+        }
+        irq_restore(flags);
     }
 }
 
@@ -102,9 +114,14 @@ void kmain(void) {
     pmm_init();
     vmm_init();
 
+    apic_init();
+    timer_init();
+    kbd_init();
+    asm volatile ("sti");
+    kmsg("interrupts on");
+
     static const char msg[] = "\x1b[1;36mthar she blows\x1b[0m\r\n";
     flanterm_write(term, msg, sizeof(msg) - 1);
 
-    // We're done, just hang...
-    hcf();
+    echo_forever();
 }

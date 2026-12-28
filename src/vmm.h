@@ -27,4 +27,8 @@ uint64_t vmm_unmap(uint64_t space, uint64_t virt);
 // Virtual -> physical by walking the tables, false if it isnt mapped
 bool vmm_translate(uint64_t space, uint64_t virt, uint64_t *phys);
 
+// For MMIO and firmware tables: make sure physical memory is mapped at its HHDM
+// address and return that. Anything already mapped there keeps its old flags.
+void *vmm_map_phys(uint64_t phys, uint64_t length, unsigned flags);
+
 #endif

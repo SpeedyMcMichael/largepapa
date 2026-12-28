@@ -1,5 +1,6 @@
 #include "isr.h"
-#include "io.h"
+#include "apic.h"
+#include "kmsg.h"
 #include "panic.h"
 
 static const char *exception_mnemonics[32] = {
@@ -33,14 +34,17 @@ static const char *exception_mnemonics[32] = {
 };
 
 void isr_handler(struct cpu_state *r) {
-	// breakpoints are the one thing you can just walk off
-	if (r->int_no == 3) {
-		serial_puts("[largepapa] ");
-		serial_puts(exception_mnemonics[3]);
-		serial_puts("\n");
+	if (r->int_no >= 32) {
+		irq_dispatch(r->int_no);
 		return;
 	}
 
-	const char *msg = r->int_no < 32 ? exception_mnemonics[r->int_no] : "";
+	// breakpoints are the one thing you can just walk off
+	if (r->int_no == 3) {
+		kmsg("%s", exception_mnemonics[3]);
+		return;
+	}
+
+	const char *msg = exception_mnemonics[r->int_no];
 	panic_regs(*msg ? msg : "reserved exception (how)", r);
 }

@@ -8,7 +8,7 @@ static struct idt_descriptor idtr;
 
 extern void idt_reload(struct idt_descriptor *idtr);
 
-extern void *isr_stub_table[32]; // built in isr.asm so nobody has to type 32 externs
+extern void *isr_stub_table[256]; // built in isr.asm so nobody has to type 256 externs
 
 // uh oh, generic pointer alert !!!
 void set_idt_gate(uint8_t vector, void *isr, uint8_t flags, uint8_t ist) {
@@ -27,11 +27,10 @@ void idt_init(void) {
 	idtr.limit	= sizeof(idt) - 1;
 	idtr.base	= (uint64_t)&idt;
 
-	for (uint8_t vector = 0; vector < 32; vector++) {
+	for (int vector = 0; vector < 256; vector++) {
 		set_idt_gate(vector, isr_stub_table[vector], 0x8E, vector == 8 ? DF_IST : 0);
 	}
 
 	idt_reload(&idtr);
-	// no sti yet: only the 32 exception vectors have gates, so any hardware IRQ would fault.
-	// turn it on once theres a PIC/APIC driver
+	// no sti yet, kmain does that once the APIC is set up
 }

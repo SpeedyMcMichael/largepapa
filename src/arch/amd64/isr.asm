@@ -49,6 +49,13 @@ ISR_ERR 29
 ISR_ERR 30
 ISR_NOERR 31			; tbh i just used qa yyp C-a q and 31@a to populate this lmao
 
+; 32-255 are hardware interrupts. nasm can count these itself, im not doing 224 of them
+%assign i 32
+%rep 224
+	ISR_NOERR %[i]
+%assign i i+1
+%endrep
+
 isr_common:
 	; save regs, call C handler, restore, iretq :3
 	push rax
@@ -94,7 +101,7 @@ section .rodata
 align 8
 isr_stub_table:
 %assign i 0
-%rep 32
+%rep 256
 	dq isr_stub_%+i
 %assign i i+1
 %endrep
