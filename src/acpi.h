@@ -14,4 +14,7 @@ struct acpi_header {
 // Find a table by its 4 letter name, NULL if the firmware doesnt have it
 struct acpi_header *acpi_find(const char *signature);
 
+// List the tables, CPUs and devices the firmware told us about
+void acpi_log(void);
+
 #endif

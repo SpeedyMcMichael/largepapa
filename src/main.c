@@ -9,10 +9,12 @@
 #include "vmm.h"
 #include "kmsg.h"
 #include "kbd.h"
+#include "acpi.h"
 #include "arch/amd64/gdt.h"
 #include "arch/amd64/idt.h"
 #include "arch/amd64/apic.h"
 #include "arch/amd64/cpu.h"
+#include "arch/amd64/cpuid.h"
 
 // Set the base revision to 6, this is recommended as this is the latest
 // base revision described by the Limine boot protocol specification.
@@ -113,6 +115,9 @@ void kmain(void) {
     // After the console, so if these panic you can actually read it.
     pmm_init();
     vmm_init();
+
+    cpuid_log();
+    acpi_log();
 
     apic_init();
     timer_init();
