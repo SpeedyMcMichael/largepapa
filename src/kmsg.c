@@ -30,7 +30,7 @@ static void put_str(struct line *l, const char *s) {
 		put(l, *s++);
 }
 
-static void put_num(struct line *l, uint64_t val, unsigned base) {
+static void put_num(struct line *l, uint64_t val, unsigned base, int width) {
 	char tmp[20];
 	int n = 0;
 
@@ -38,6 +38,8 @@ static void put_num(struct line *l, uint64_t val, unsigned base) {
 		tmp[n++] = "0123456789abcdef"[val % base];
 		val /= base;
 	} while (val);
+	while (n < width)
+		tmp[n++] = '0';
 	while (n)
 		put(l, tmp[--n]);
 }
@@ -61,6 +63,12 @@ void kmsg(const char *fmt, ...) {
 		}
 		fmt++;
 
+		int width = 0;
+		if (fmt[0] == '0' && fmt[1] >= '1' && fmt[1] <= '9') {
+			width = fmt[1] - '0';
+			fmt += 2;
+		}
+
 		bool wide = false;
 		while (*fmt == 'l' || *fmt == 'z') {
 			wide = true;
@@ -80,18 +88,18 @@ void kmsg(const char *fmt, ...) {
 			int64_t v = wide ? va_arg(ap, int64_t) : va_arg(ap, int);
 			if (v < 0)
 				put(&l, '-');
-			put_num(&l, v < 0 ? -(uint64_t)v : (uint64_t)v, 10);
+			put_num(&l, v < 0 ? -(uint64_t)v : (uint64_t)v, 10, 0);
 			break;
 		}
 		case 'u':
 		case 'x': {
 			uint64_t v = wide ? va_arg(ap, uint64_t) : va_arg(ap, unsigned);
-			put_num(&l, v, *fmt == 'x' ? 16 : 10);
+			put_num(&l, v, *fmt == 'x' ? 16 : 10, width);
 			break;
 		}
 		case 'p':
 			put_str(&l, "0x");
-			put_num(&l, (uint64_t)va_arg(ap, void *), 16);
+			put_num(&l, (uint64_t)va_arg(ap, void *), 16, 0);
 			break;
 		default: // includes %%
 			put(&l, *fmt);

@@ -10,6 +10,7 @@
 #include "kmsg.h"
 #include "kbd.h"
 #include "acpi.h"
+#include "pci.h"
 #include "arch/amd64/gdt.h"
 #include "arch/amd64/idt.h"
 #include "arch/amd64/apic.h"
@@ -118,6 +119,7 @@ void kmain(void) {
 
     cpuid_log();
     acpi_log();
+    pci_init();
 
     apic_init();
     timer_init();
