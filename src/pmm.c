@@ -1,11 +1,12 @@
 // physical page allocator: one bit per 4K page, 1 = taken, 0 = free
-// no locking, so dont call this from an interrupt handler or a second core yet
+// turns interrupts off while it works, that wont be enough once theres a second core
 
 #include <stdbool.h>
 #include <limine.h>
 #include "pmm.h"
 #include "panic.h"
 #include "kmsg.h"
+#include "arch/amd64/cpu.h"
 
 __attribute__((used, section(".limine_requests")))
 static volatile struct limine_memmap_request memmap_request = {
@@ -101,7 +102,7 @@ void pmm_init(void) {
 	kmsg("page allocator up: %zu MiB free", free_count / (1024 * 1024 / PAGE_SIZE));
 }
 
-uint64_t pmm_alloc_pages(size_t count) {
+static uint64_t find_and_take(size_t count) {
 	if (count == 0 || count > free_count)
 		return 0;
 
@@ -121,13 +122,22 @@ uint64_t pmm_alloc_pages(size_t count) {
 		for (size_t i = 0; i < count; i++)
 			mark_taken(first + i);
 
-		uint64_t phys = (uint64_t)first * PAGE_SIZE;
+		return (uint64_t)first * PAGE_SIZE;
+	}
+	return 0; // enough pages, but not enough in a row
+}
+
+uint64_t pmm_alloc_pages(size_t count) {
+	uint64_t flags = irq_save();
+	uint64_t phys = find_and_take(count);
+	irq_restore(flags);
+
+	if (phys) {
 		uint64_t *p = phys_to_virt(phys);
 		for (size_t i = 0; i < count * PAGE_SIZE / sizeof(*p); i++)
 			p[i] = 0;
-		return phys;
 	}
-	return 0; // enough pages, but not enough in a row
+	return phys;
 }
 
 uint64_t pmm_alloc(void) {
@@ -142,6 +152,7 @@ void pmm_free_pages(uint64_t phys, size_t count) {
 	if (first >= page_count || count > page_count - first)
 		panic("pmm: tried to free memory that doesnt exist");
 
+	uint64_t flags = irq_save();
 	for (size_t i = 0; i < count; i++) {
 		if (!page_taken(first + i))
 			panic("pmm: double free");
@@ -149,6 +160,7 @@ void pmm_free_pages(uint64_t phys, size_t count) {
 	}
 	if (count && first < next_hint)
 		next_hint = first;
+	irq_restore(flags);
 }
 
 void pmm_free(uint64_t phys) {

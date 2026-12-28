@@ -1,4 +1,4 @@
-// kernel log. no locking, same deal as the PMM
+// kernel log. fine to call from interrupt handlers
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -6,6 +6,7 @@
 #include "kmsg.h"
 #include "io.h"
 #include "term.h"
+#include "arch/amd64/cpu.h"
 
 #define RING_SIZE 16384 // has to be a power of 2
 
@@ -102,6 +103,7 @@ void kmsg(const char *fmt, ...) {
 	l.buf[l.len++] = '\n';
 	l.buf[l.len] = '\0';
 
+	uint64_t flags = irq_save();
 	for (size_t i = 0; i < l.len; i++)
 		ring[ring_pos++ % RING_SIZE] = l.buf[i];
 	serial_puts(l.buf);
@@ -109,6 +111,7 @@ void kmsg(const char *fmt, ...) {
 		for (size_t i = 0; i < l.len; i++)
 			screen_char(l.buf[i]);
 	}
+	irq_restore(flags);
 }
 
 void kmsg_replay(void) {
